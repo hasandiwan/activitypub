@@ -6,7 +6,7 @@ shared:
   cache_dir: 'node_modules/.vite'
 
 development:
-  host: 'localhost'
+  host: 'activitypub.d8u.us'
   port: 3036
   https: false
   base_path: '/packs-dev/'
