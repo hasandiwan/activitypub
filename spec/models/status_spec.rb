@@ -9,6 +9,41 @@ RSpec.describe Status do
   let(:bob)   { Fabricate(:account, username: 'bob') }
   let(:other) { Fabricate(:status, account: bob, text: 'Skulls for the skull god! The enemy\'s gates are sideways!') }
 
+  describe 'add_hashtags' do
+    it 'changes nouns into hashtags and nothing else' do
+      stub_request(:post, 'https://units-helper.d8u.us/pos')
+        .with(
+          body: { phrase: "Skulls for the skull god! The enemy's gates are sideways!" }.to_json,
+          headers: { 'Content-Type' => 'application/json; charset=utf-8' }
+        )
+        .to_return(
+          status: 200,
+          body: {
+            pos: {
+              'Skulls' => 'Common Noun',
+              'for' => 'Preposition',
+              'the' => 'Article',
+              'skull' => 'Common Noun',
+              'god' => 'Common Noun',
+              '!' => 'Punctuation',
+              'The' => 'Article',
+              'enemy' => 'Common Noun',
+              "'s" => 'Pos',
+              'gates' => 'Common Noun',
+              'are' => 'Verb',
+              'sideways' => 'Adjective',
+            },
+            submitted: "Skulls for the skull god! The enemy's gates are sideways!",
+            detectedLanguage: 'English',
+            time: 1.205409049987793,
+          }.to_json
+        )
+
+      other.add_hashtags
+      expect(other.text).to eql("#Skulls for the #skull #god! The #enemy's #gates are sideways!")
+    end
+  end
+
   describe '#local?' do
     it 'returns true when no remote URI is set' do
       expect(subject.local?).to be true

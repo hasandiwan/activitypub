@@ -15,6 +15,11 @@ def redirect_with_vary(path)
 end
 
 Rails.application.routes.draw do
+  namespace :api do
+    namespace :custom do
+      get "rich_statuses/create"
+    end
+  end
   root 'home#index'
 
   mount LetterOpenerWeb::Engine, at: 'letter_opener' if Rails.env.development?

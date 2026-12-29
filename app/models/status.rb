@@ -156,7 +156,6 @@ class Status < ApplicationRecord
 
   after_create_commit :trigger_create_webhooks
   after_update_commit :trigger_update_webhooks
-
   after_create_commit  :increment_counter_caches
   after_destroy_commit :decrement_counter_caches
 
@@ -170,6 +169,7 @@ class Status < ApplicationRecord
 
   around_create Mastodon::Snowflake::Callbacks
 
+  after_create :add_hashtags
   after_create :set_poll_id
   after_create :update_conversation
 
@@ -186,6 +186,34 @@ class Status < ApplicationRecord
   delegate :domain, :indexable?, to: :account, prefix: true
 
   REAL_TIME_WINDOW = 6.hours
+
+  def add_hashtags
+    if self[:text].present?
+      require 'http'
+
+      good_text = self[:text]
+        .gsub(/(?:^|(?<=[\s(\["'“‘]))@[a-zA-Z0-9_]+(?:@[a-zA-Z0-9.-]+)?\b/, '')
+        .gsub(/(?:^|(?<=[\s(\["'“‘]))#[[:word:]_]+\b/, '')
+        .gsub(/[^\S\r\n]{2,}/, ' ')
+        .gsub(/^[^\S\r\n]+|[^\S\r\n]+$/, '')
+        .gsub(/\n{3,}/, "\n\n")
+
+      pos = HTTP.post('https://units-helper.d8u.us/pos', json: { phrase: good_text })
+        .parse(:json)
+        .fetch('pos', {})
+
+      noun_set = pos.each_with_object(Set.new) do |(word, tag), set|
+        set.add(word.downcase) if tag.to_s.downcase.end_with?('noun')
+      end
+
+      good_text.gsub!(/(?<!#)\b[[:word:]]+\b/) do |word|
+        noun_set.include?(word.downcase) ? "##{word}" : word
+      end
+
+      self[:text] = good_text
+
+    end
+  end
 
   def cache_key
     "v3:#{super}"
