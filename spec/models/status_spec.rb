@@ -39,7 +39,7 @@ RSpec.describe Status do
           }.to_json
         )
 
-      other.add_hashtags
+      other.save!
       expect(other.text).to eql("#Skulls for the #skull #god! The #enemy's #gates are sideways!")
     end
   end
