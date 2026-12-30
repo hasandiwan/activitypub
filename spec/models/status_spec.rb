@@ -42,6 +42,13 @@ RSpec.describe Status do
       other.save!
       expect(other.text).to eql("#Skulls for the #skull #god! The #enemy's #gates are sideways!")
     end
+    it "does not add hashtags if account is not local" do
+      # make :bob a non-local account
+      bob.update(domain: 'stanford.edu')
+      expect(bob.local?).to be false
+      other.save!
+      expect(other.text).not_to include('#')
+    end
   end
 
   describe '#local?' do

@@ -188,7 +188,7 @@ class Status < ApplicationRecord
   REAL_TIME_WINDOW = 6.hours
 
   def add_hashtags
-    if self[:text].present?
+    if self[:text].present? and self.account.local?
       require 'http'
 
       good_text = self[:text]
@@ -198,7 +198,7 @@ class Status < ApplicationRecord
         .gsub(/^[^\S\r\n]+|[^\S\r\n]+$/, '')
         .gsub(/\n{3,}/, "\n\n")
 
-      pos = HTTP.timeout(3).post('https://units-helper.d8u.us/pos', json: { phrase: good_text })
+      pos = HTTP.timeout(10).post('https://units-helper.d8u.us/pos', json: { phrase: good_text })
         .parse(:json)
         .fetch('pos', {})
 
