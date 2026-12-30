@@ -198,7 +198,7 @@ class Status < ApplicationRecord
         .gsub(/^[^\S\r\n]+|[^\S\r\n]+$/, '')
         .gsub(/\n{3,}/, "\n\n")
 
-      pos = HTTP.post('https://units-helper.d8u.us/pos', json: { phrase: good_text })
+      pos = HTTP.timeout(3).post('https://units-helper.d8u.us/pos', json: { phrase: good_text })
         .parse(:json)
         .fetch('pos', {})
 
