@@ -201,9 +201,12 @@ class Status < ApplicationRecord
       pos = HTTP.timeout(10).post('https://units-helper.d8u.us/pos', json: { phrase: good_text })
         .parse(:json)
         .fetch('pos', {})
-
-      noun_set = pos.each_with_object(Set.new) do |(word, tag), set|
-        set.add(word.downcase) if tag.to_s.downcase.end_with?('noun')
+      noun_set = Set.new
+      pos.each_with_object(Set.new) do |(word, tag)|
+        noun_set.add(word.downcase) if tag.to_s.downcase.end_with?(' noun')
+        if tag.to_s.downcase.ends_with?('onoun')
+          binding.pry
+        end
       end
 
       good_text.gsub!(/(?<!#)\b[[:word:]]+\b/) do |word|

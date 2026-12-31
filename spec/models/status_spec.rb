@@ -7,46 +7,67 @@ RSpec.describe Status do
 
   let(:alice) { Fabricate(:account, username: 'alice') }
   let(:bob)   { Fabricate(:account, username: 'bob') }
-  let(:other) { Fabricate(:status, account: bob, text: 'Skulls for the skull god! The enemy\'s gates are sideways!') }
 
   describe 'add_hashtags' do
-    it 'changes nouns into hashtags and nothing else' do
+    let(:phrase) { "Skulls for the skull god! The enemy's gates are sideways!" }
+    let(:other)  { Fabricate(:status, account: bob, text: phrase) }
+    let(:pos) do
+      {
+        'Skulls' => 'Common Noun',
+        'for' => 'Preposition',
+        'the' => 'Article',
+        'skull' => 'Common Noun',
+        'god' => 'Common Noun',
+        '!' => 'Punctuation',
+        'The' => 'Article',
+        'enemy' => 'Common Noun',
+        "'s" => 'Pos',
+        'gates' => 'Common Noun',
+        'are' => 'Verb',
+        'sideways' => 'Adjective',
+      }
+    end
+
+    before do
       stub_request(:post, 'https://units-helper.d8u.us/pos')
         .with(
-          body: { phrase: "Skulls for the skull god! The enemy's gates are sideways!" }.to_json,
+          body: { phrase: phrase }.to_json,
           headers: { 'Content-Type' => 'application/json; charset=utf-8' }
         )
         .to_return(
           status: 200,
-          body: {
-            pos: {
-              'Skulls' => 'Common Noun',
-              'for' => 'Preposition',
-              'the' => 'Article',
-              'skull' => 'Common Noun',
-              'god' => 'Common Noun',
-              '!' => 'Punctuation',
-              'The' => 'Article',
-              'enemy' => 'Common Noun',
-              "'s" => 'Pos',
-              'gates' => 'Common Noun',
-              'are' => 'Verb',
-              'sideways' => 'Adjective',
-            },
-            submitted: "Skulls for the skull god! The enemy's gates are sideways!",
-            detectedLanguage: 'English',
-            time: 1.205409049987793,
-          }.to_json
+          body: { pos: pos }.to_json
         )
+    end
 
-      other.save!
+    it 'changes nouns into hashtags and nothing else' do
       expect(other.text).to eql("#Skulls for the #skull #god! The #enemy's #gates are sideways!")
     end
-    it "does not add hashtags if account is not local" do
-      # make :bob a non-local account
+
+    context 'when text contains pronouns' do
+      let(:phrase) { 'I said securities not crypto: automatic securities trading' }
+      let(:pos) do
+        {
+          'I' => 'Pronoun',
+          'said' => 'Verb',
+          'securities' => 'Common Noun',
+          'not' => 'Adverb',
+          'crypto' => 'Common Noun',
+          ':' => 'Punctuation',
+          'automatic' => 'Adjective',
+          'trading' => 'Common Noun',
+        }
+      end
+
+      it 'does not add hashtags on pronouns' do
+        expect(other.text).to eql('I said #securities not #crypto: automatic #securities #trading')
+      end
+    end
+
+    it 'does not add hashtags if account is not local' do
       bob.update(domain: 'stanford.edu')
       expect(bob.local?).to be false
-      other.save!
+
       expect(other.text).not_to include('#')
     end
   end
