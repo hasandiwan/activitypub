@@ -204,9 +204,6 @@ class Status < ApplicationRecord
       noun_set = Set.new
       pos.each_with_object(Set.new) do |(word, tag)|
         noun_set.add(word.downcase) if tag.to_s.downcase.end_with?(' noun')
-        if tag.to_s.downcase.ends_with?('onoun')
-          binding.pry
-        end
       end
 
       good_text.gsub!(/(?<!#)\b[[:word:]]+\b/) do |word|
