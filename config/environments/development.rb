@@ -10,7 +10,6 @@ Rails.application.configure do
 
   # Do eager load code on boot.
   config.eager_load = false
-  config.eager_load_paths.append('/mnt/extra/src/mastodon/spec/mailers/previews')
 
   # Show full error reports.
   config.consider_all_requests_local = true
